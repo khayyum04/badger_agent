@@ -14,6 +14,7 @@ Settings (env vars; secrets come from ``op run --env-file=mini_agent/.env.op``, 
   LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_TOP_P
   AGENT_MAX_TURNS, AGENT_COMMAND_TIMEOUT_SEC
   AGENT_STRIP_REASONING                  on = don't re-send the model's earlier thinking (default: off)
+  AGENT_STRIP_REASONING_AT               stop re-sending earlier thinking once a request reaches this many tokens (default: 180000; 0 = off)
   AGENT_COMPACTION                       on = self-compaction, see compaction.py (default: off)
   AGENT_THINKING_CAP                     max_tokens per reply; a reply after an overrun gets LLM_MAX_TOKENS (default: 8192; 0 = off)
   AGENT_TIME_AWARENESS                   on = show time used in each command result, nudge at 10 min (default: on)
@@ -112,6 +113,16 @@ SUBMIT_CHECK_MESSAGE = """Not submitted yet: one final check first (this happens
 3. Make sure you changed only what the task asked for: don't rewrite history, delete data, or change
    settings the task didn't mention.
 Fix anything that fails. Then submit again with: echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"""
+
+
+# Automatic thinking strip: the context window is 250K tokens including the reply. With twice the time, two tasks in
+# full-moretime-v1 outgrew it and crashed (ContextWindowExceededError); old thinking was 57-70% of each request.
+# Once a request reaches this many prompt tokens, earlier thinking is no longer sent for the rest of the task.
+DEFAULT_STRIP_REASONING_AT = 180_000
+
+
+def _strip_reasoning_at() -> int:
+    return int(os.environ.get("AGENT_STRIP_REASONING_AT") or DEFAULT_STRIP_REASONING_AT)
 
 
 # Command output cap: the model only sees the first and last 5,000 characters (observation_template), but
@@ -239,6 +250,8 @@ class BadgerLitellmModel(LitellmModel):
 
     abort_exceptions = [*LitellmModel.abort_exceptions, litellm.exceptions.BadRequestError]
     strip_reasoning = False
+    strip_reasoning_at: int = 0  # 0 = off; see DEFAULT_STRIP_REASONING_AT
+    reasoning_stripped_at_tokens: int | None = None  # prompt tokens of the request that switched strip_reasoning on
     compactor: Compactor | None = None
     # Thinking cap: most replies get `thinking_cap` tokens (thinking included). A reply that hit its limit
     # (finish_reason=length, usually a FormatError with no tool call) makes the next call use the full
@@ -289,6 +302,10 @@ class BadgerLitellmModel(LitellmModel):
                 # The endpoint doesn't take the switch: stop sending it for this task, retry as a normal call.
                 self.thinking_off_rejected = True
                 response = self._complete(messages, kwargs)
+        prompt_tokens = getattr(getattr(response, "usage", None), "prompt_tokens", None) or 0
+        if self.strip_reasoning_at and not self.strip_reasoning and prompt_tokens >= self.strip_reasoning_at:
+            self.strip_reasoning = True
+            self.reasoning_stripped_at_tokens = prompt_tokens
         overrun = response.choices[0].finish_reason == "length"
         if self.thinking_cap:
             self._boost_next = overrun
@@ -482,6 +499,7 @@ class HarborSyncedAgent(DefaultAgent):
             "exit_status": (self.messages[-1].get("extra") or {}).get("exit_status", "") if self.messages else "",
             "trajectory_path": str(self.config.output_path),
             "strip_reasoning": getattr(self.model, "strip_reasoning", False),
+            "reasoning_stripped_at_tokens": getattr(self.model, "reasoning_stripped_at_tokens", None),
             "thinking_cap": getattr(self.model, "thinking_cap", 0),
             "n_boosted_calls": getattr(self.model, "n_boosted_calls", 0),
             "overrun_recovery": getattr(self.model, "overrun_recovery", False),
@@ -650,6 +668,7 @@ class BadgerMiniAgent(BaseAgent):
         compactor = Compactor.from_env(archive_dir=self.logs_dir, reasoning_sent=not strip_reasoning)
         model = get_model(config=_model_config(config.get("model") or {}, self.model_name))
         model.strip_reasoning = strip_reasoning
+        model.strip_reasoning_at = _strip_reasoning_at()
         model.compactor = compactor
         model.thinking_cap = int(os.environ.get("AGENT_THINKING_CAP") or DEFAULT_THINKING_CAP)
         model.overrun_recovery = _switch("AGENT_OVERRUN_RECOVERY")
