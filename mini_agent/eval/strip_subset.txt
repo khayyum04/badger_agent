@@ -1,0 +1,12 @@
+# Tasks whose requests reached 180K prompt tokens (AGENT_STRIP_REASONING_AT default), i.e. the only tasks the
+# automatic thinking strip changes. Result in full-moretime-v1 (2x time, 200 steps) / max prompt tokens there.
+circuit-fibsqrt              # fail: context overflow at 240K (passed in v1, v2, v3)
+make-mips-interpreter        # fail: context overflow at 240K
+regex-chess                  # PASS at 239.8K, close to the 250K limit
+path-tracing                 # PASS at 206.8K
+schemelike-metacircular-eval # PASS at 181.9K
+chess-best-move              # fail at 189.7K
+extract-moves-from-video     # fail (timeout) at 180.3K
+install-windows-3.11         # fail at 219.0K
+make-doom-for-mips           # fail (timeout) at 220.8K
+path-tracing-reverse         # overflowed at 241.6K in full-all-v3
