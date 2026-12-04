@@ -1,6 +1,6 @@
 # mini_agent — the team's main agent
 
-This is our Terminal-Bench 2.0 agent for the Efficient Coder challenge. It runs
+This is our Terminal-Bench 2.1 agent for the Efficient Coder challenge. It runs
 [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) (MIT, pinned `2.4.6` from PyPI) as a
 Harbor **external agent**: the model client runs on your machine, and only bash commands go into the
 task container.
@@ -63,7 +63,7 @@ for the sample, 2 for subsets, 3 for the full run).
 Directly with Harbor:
 
 ```bash
-cd mini_agent && op run --env-file=.env.op -- harbor run -d terminal-bench@2.0 \
+cd mini_agent && op run --env-file=.env.op -- harbor run -d terminal-bench/terminal-bench-2-1 \
   --agent badger_mini.harbor_agent:BadgerMiniAgent -n 2
 ```
 

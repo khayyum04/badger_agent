@@ -1,5 +1,5 @@
 # More-time probe: the 24 tasks that timed out (and failed) at least once in full-all-v1/v2/v3.
-# Run with AGENT_MAX_TURNS=200 and --agent-timeout-multiplier 2; compare with v1-v3 on the same tasks.
+# Historical (2.0, Nov): run then with AGENT_MAX_TURNS=200 and --agent-timeout-multiplier 2, no longer allowed; compare with v1-v3 on the same tasks.
 # Columns: timed-out-and-failed / passed, across the 3 runs.
 # Passed at least once in v1-v3 (the 15 that can flip)
 adaptive-rejection-sampler        # 2 / 1

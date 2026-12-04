@@ -1,7 +1,7 @@
 # mini_agent/
 
 ## Purpose
-The team's main agent: mini-swe-agent (pinned PyPI `2.4.6`) wired into Harbor as an external agent for Terminal-Bench 2.0. It replaced `../starter/agent/` as the baseline; all new agent work happens here.
+The team's main agent: mini-swe-agent (pinned PyPI `2.4.6`) wired into Harbor as an external agent for Terminal-Bench 2.1 (earlier results below are on 2.0). It replaced `../starter/agent/` as the baseline; all new agent work happens here.
 
 ## Contents
 - `badger_mini/harbor_agent.py` — `BadgerMiniAgent` (Harbor `BaseAgent`), `HarborEnvironment` (mini-swe-agent environment over `environment.exec()`), `HarborSyncedAgent` (`DefaultAgent` that mirrors token usage into Harbor's `AgentContext`), `BadgerLitellmModel` (no retries on 400s).
@@ -17,6 +17,7 @@ The team's main agent: mini-swe-agent (pinned PyPI `2.4.6`) wired into Harbor as
 - `eval/overrun_subset.txt` — 13 tasks that lose the most time to cut-off replies + 4 controls (`../docs/plans/overrun-recovery.md`).
 - `eval/review_subset.txt`, `eval/time_limit_subset.txt` — A/B lists for the review and the known time limit, with A-side pass counts from `full-all-v1`/`v2`.
 - `eval/timeout_subset.txt` — the 24 tasks that timed out and failed at least once in `full-all-v1`/`v2`/`v3` (15 passed at least once), for the more-time probe (`AGENT_MAX_TURNS=200`, `--agent-timeout-multiplier 2`); see `../docs/research/harness-measurements-nov.md`.
+- `eval/short72_subset.txt` — the 72 Terminal-Bench 2.1 tasks with a time limit of 30 minutes or less (from each `task.toml`), for quick comparisons before a full 89-task run.
 - `eval/slow_subset.txt` — the 28 tasks that timed out or quit on overruns in `full-mini-v1`, plus 6 thinking-heavy passes as a regression check (`../docs/plans/thinking-cap.md`).
 - `.env.example`, `.env.op.example` — committed templates; real `.env` / `.env.op` are gitignored.
 
@@ -42,5 +43,5 @@ The team's main agent: mini-swe-agent (pinned PyPI `2.4.6`) wired into Harbor as
 - `AGENT_CHANGE_REPORT=on` (default off, needs the submit check): `HarborSyncedAgent.run()` takes a snapshot of `/app` plus the directories of absolute paths named in the task (`changes.candidate_dirs`; file path, size and mtime via `find ... stat -c`, plus commits reachable from local branches, tags and HEAD per git repo). At the submit check's hold, `change_notes()` takes it again and appends created/changed/deleted files (a new or removed directory with 6+ files is one line) and lost commits to `SUBMIT_CHECK_MESSAGE`. More than 20,000 files or any error → no report, plain checklist. `change_counts` in metadata. Ignored when `AGENT_SUBMIT_REVIEW` is on. Plan: `../docs/plans/change-report.md`.
 - `AGENT_REASONING_EFFORT` (default unset = model's own, `xhigh` for Qwen3.8): `BadgerLitellmModel._query()` adds `reasoning_effort` to every call's `extra_body` (kept on thinking-off calls). A typo raises `ValueError` at task start. Endpoint probe 2026-11-05: `low` cut a hard maths reply from about 11.5K to 2.2K tokens with the same answer.
 - Defaults: thinking cap, time awareness, submit check, no-lookup and overrun recovery default to the `full-all-v1` configuration (56/89, `../docs/research/full-all-v1.md`); `_switch()` reads them, `=off` (or `AGENT_THINKING_CAP=0`) turns one off. Experiments compare against this, not against all-off.
-- Time and steps (`full-moretime-v1`, 61/89): the run scripts pass `--agent-timeout-multiplier ${AGENT_TIMEOUT_MULTIPLIER:-2}` (twice each task's limit, allowed by the organizers on Nov 18) and `step_limit` is 200. A gitignored `.env` with `AGENT_MAX_TURNS=100` overrides the YAML. Write-up: `../docs/research/full-moretime-v1.md`.
+- Time and steps: `step_limit` is 200. The run scripts use Terminal-Bench 2.1 (`TB_DATASET`) at each task's own time limit: the organizers withdrew the Nov 18 OK for `--agent-timeout-multiplier` in Dec 2026, so `full-moretime-v1` (61/89, 2x time, TB 2.0) can't be submitted. A gitignored `.env` with `AGENT_MAX_TURNS=100` overrides the YAML. Write-up: `../docs/research/full-moretime-v1.md`.
 - No task-specific logic anywhere (competition rule): one config, one loop.
