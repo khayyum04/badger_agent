@@ -8,7 +8,8 @@ SUBSET_FILE="${1:-../starter/eval/public_subset.txt}"; [ $# -gt 0 ] && shift
 include_flags=()
 while IFS= read -r line; do
   line="$(echo "${line%%#*}" | xargs)"
-  [ -n "$line" ] && include_flags+=(-i "$line")
+  # Package datasets (org/name, e.g. TB 2.1) name tasks "<org>/<task>"; lists hold bare names, so match "*/<task>".
+  [ -n "$line" ] && { [[ "$TB_DATASET" == */* && "$line" != */* ]] && line="*/$line"; include_flags+=(-i "$line"); }
 done < "$SUBSET_FILE"
 [ ${#include_flags[@]} -gt 0 ] || { echo "error: no task names in $SUBSET_FILE" >&2; exit 1; }
 run_harbor -d "$TB_DATASET" --agent "$AGENT" "${include_flags[@]}" \

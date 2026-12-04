@@ -8,12 +8,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SUBSET_FILE="eval/public_subset.txt"
+TB_DATASET="${TB_DATASET:-terminal-bench/terminal-bench-2-1}"
 
 include_flags=()
 while IFS= read -r line; do
   line="${line%%#*}"
   line="$(echo "$line" | xargs)"   # trim whitespace
-  [ -n "$line" ] && include_flags+=(-i "$line")
+  # TB 2.1 names tasks "terminal-bench/<task>"; lists hold bare names, so match "*/<task>".
+  [ -n "$line" ] && { [[ "$TB_DATASET" == */* && "$line" != */* ]] && line="*/$line"; include_flags+=(-i "$line"); }
 done < "$SUBSET_FILE"
 
 if [ ${#include_flags[@]} -eq 0 ]; then
@@ -22,7 +24,7 @@ if [ ${#include_flags[@]} -eq 0 ]; then
 fi
 
 harbor run \
-  -d "${TB_DATASET:-terminal-bench/terminal-bench-2-1}" \
+  -d "$TB_DATASET" \
   --agent-import-path agent.agent:BaselineAgent \
   "${include_flags[@]}" \
   -n "${N_CONCURRENT:-2}" \
