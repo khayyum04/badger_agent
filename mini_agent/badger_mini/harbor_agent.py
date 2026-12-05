@@ -110,6 +110,9 @@ SUBMIT_CHECK_MESSAGE = """Not submitted yet: one final check first (this happens
    function signatures, and any stated limits (speed, size, what must stay unchanged).
 2. List the directories the task names (ls -la). Delete files you created there only to build or test
    (scratch scripts, compiled test binaries, logs) unless the task asks for them. Keep what the task needs.
+   Never delete build outputs the result depends on (object files, .gcno/.gcda coverage files, the
+   binaries you built), and don't run git gc, git prune or git reflog expire unless the task asks you
+   to remove something from git history.
 3. Make sure you changed only what the task asked for: don't rewrite history, delete data, or change
    settings the task didn't mention.
 Fix anything that fails. Then submit again with: echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"""
