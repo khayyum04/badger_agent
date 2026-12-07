@@ -129,7 +129,5 @@ The build-timeout multiplier only gives Docker longer to build task images; the 
 
 ## 8. Team contributions
 
-- **Mukhriz Hazli:** thinking cap, overrun recovery, submit check, time-limit experiments, all full benchmark runs on the team laptop, failure analysis, research notes and this writeup. [TODO: edit]
-- **Khayyum Abdul Kadir:** moved the team to mini-swe-agent (prototype fork and PR #12), self-compaction and reasoning stripping, repo maintenance and reviews. [TODO: edit]
-- **Ahmad Al Hinai:** [TODO]
-- **Yaseen Alhabsi:** [TODO]
+- **Mukhriz Hazli:** thinking cap, overrun recovery, submit check, time-limit experiments, all full benchmark runs on the team laptop, failure analysis, research notes and this writeup.
+- **Khayyum Abdul Kadir:** moved the team to mini-swe-agent (prototype fork and PR #12), self-compaction and reasoning stripping, repo maintenance and reviews.
